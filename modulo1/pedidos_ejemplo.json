@@ -5,7 +5,8 @@
     "descripcion": "Lomo Saltado",
     "llegada": 0,
     "duracion": 5,
-    "prioridad": 3
+    "prioridad": 3,
+    "tamano": 2
   },
   {
     "id": "P2",
@@ -13,7 +14,8 @@
     "descripcion": "Ceviche Clasico",
     "llegada": 1,
     "duracion": 3,
-    "prioridad": 4
+    "prioridad": 4,
+    "tamano": 2
   },
   {
     "id": "P3",
@@ -21,7 +23,8 @@
     "descripcion": "Anticuchos",
     "llegada": 2,
     "duracion": 8,
-    "prioridad": 1
+    "prioridad": 1,
+    "tamano": 3
   },
   {
     "id": "P4",
@@ -29,6 +32,7 @@
     "descripcion": "Causa Limena",
     "llegada": 3,
     "duracion": 6,
-    "prioridad": 2
+    "prioridad": 2,
+    "tamano": 3
   }
 ]
