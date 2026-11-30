@@ -5,7 +5,7 @@
 > Semana 12 — Sistemas Operativos SW407, UNI  
 > Responsable: Frank — Rol 4, integración y recomendación
 
-Este documento responde de manera provisional a la pregunta 5 de la práctica. La recomendación se basa en el modelo educativo y en las verificaciones actualmente reproducibles del repositorio. No describe un despliegue real en Docker, VirtualBox ni otra plataforma de virtualización.
+Este documento responde de manera provisional a la pregunta 5 de la práctica. La recomendación se basa en el modelo educativo y en las verificaciones actualmente reproducibles del repositorio. No describe un despliegue real en Docker, VirtualBox ni otra plataforma de virtualización. Actualización del 29 de noviembre de 2026: los nueve módulos ya están disponibles; se distingue la ejecución local en Windows del resultado Linux/WSL comunicado por el equipo.
 
 ## Índice
 
@@ -65,7 +65,7 @@ La mayor capacidad de contenedores no significa que sean siempre la opción más
 
 [`virt_aislamiento.py`](virt_aislamiento.py) modela aislamiento mediante namespaces de PID y UTS. Conceptualmente, un proceso conserva un PID visible desde el anfitrión y puede observar un PID diferente dentro de su namespace. El primer proceso del nuevo namespace de PID se presenta normalmente como PID 1 dentro de ese espacio.
 
-El código contiene validaciones para comprobar identificadores, hostnames y PID no repetidos. En el entorno Windows actual se ejecutaron esas validaciones deterministas, pero la prueba real con `clone()` fue omitida porque no es Linux. Por tanto, **no se afirma que el equipo actual haya observado realmente PID 1 dentro de un namespace**.
+El código contiene validaciones para comprobar identificadores, hostnames y PID no repetidos. En la revisión local actual en Windows se ejecutaron esas validaciones deterministas, pero la prueba real con `clone()` fue omitida porque no es Linux. El equipo reporta una validación completa anterior en Linux/WSL con sudo; ese reporte se consigna por separado en el estado de validación. Sin una salida detallada disponible en esta revisión, **no se afirma haber observado PID 1 en una ejecución real de esta sesión**.
 
 ### Kernel compartido
 
@@ -75,7 +75,7 @@ Los contenedores aíslan procesos y recursos, pero utilizan el kernel del anfitr
 
 [`virt_jaula.py`](virt_jaula.py) comprueba la normalización de rutas y los metadatos esperados de las fichas de P1–P4. `chroot` cambia la raíz visible del sistema de archivos para el proceso confinado, pero no reemplaza namespaces, control de capacidades ni una VM.
 
-En Windows se verificaron las reglas deterministas de rutas, tamaños, modos y huellas. La apertura real dentro de una jaula `chroot` fue omitida por falta de Linux y privilegios apropiados. No existe evidencia local que permita afirmar que el acceso real dentro de la jaula ya fue ejecutado.
+En Windows se verificaron las reglas deterministas de rutas, tamaños, modos y huellas. La apertura real dentro de una jaula `chroot` fue omitida por falta de Linux y privilegios apropiados. El resultado Linux/WSL reportado por el equipo no se presenta como una ejecución local de esta revisión; queda pendiente vincular su salida verificable antes de acreditar aquí la apertura real dentro de la jaula.
 
 ## 4. Cuotas de memoria y LRU
 
@@ -99,6 +99,8 @@ En el escenario normal, la secuencia de referencias produce un fallo inicial por
 
 La integración diferencia estos conceptos. Su prueba negativa de OOM utiliza un gancho que lanza deliberadamente `MemoryError`; es una simulación controlada y no evidencia un proceso terminado realmente por el sistema operativo.
 
+Ya están disponibles [`virt_limites.py`](virt_limites.py) y [`virt_cuotas_memoria.py`](virt_cuotas_memoria.py). El primero calcula las mismas cuotas con holgura 1,25; el segundo reutiliza la cadena de referencias de Módulo 3 para simular FIFO, LRU y Óptimo. Su campo `oom_sin_swap` es una condición didáctica basada en comparar marcos con páginas distintas, no una observación del OOM Killer. Los resultados normales coinciden con la tabla, pero las dos interfaces no deben confundirse con mediciones de agotamiento real de memoria.
+
 ## 5. Seguridad
 
 La política evaluada por [`sec_firewall.py`](sec_firewall.py) y reutilizada por la integración produjo:
@@ -112,14 +114,13 @@ Permitir HTTPS mantiene disponible el servicio público previsto, mientras que b
 
 ## 6. Limitaciones y trabajo pendiente
 
-- No se ejecutaron Docker, VirtualBox ni otros hipervisores.
+- En esta revisión no se ejecutaron Docker, VirtualBox ni otros hipervisores. [`virt_comandos.py`](virt_comandos.py) valida cadenas de comandos sin ejecutarlas.
 - No se midieron tiempos reales de arranque, uso de CPU ni consumo físico de memoria.
 - El valor de 256 MB por estante es un supuesto educativo del equipo.
 - Los tamaños, cuotas, fallos y capacidades pertenecen a una simulación.
-- Faltan `virt_limites.py`, `virt_cuotas_memoria.py` y `virt_comandos.py`, asignados a Alejandro.
-- Falta validar namespaces y el kernel compartido mediante una ejecución real en Linux.
-- Falta validar la apertura real de las fichas dentro de `chroot` en Linux con los privilegios requeridos.
-- Falta compilar `aislar.c` con GCC en Linux. En Windows la comprobación fue marcada correctamente como `OMITIDO` por incompatibilidad del entorno.
+- Los nueve módulos están presentes y sus verificaciones disponibles pasan en Windows; no quedan archivos de Alejandro pendientes de incorporación.
+- La validación completa en Linux/WSL con sudo fue reportada por el equipo. Su salida detallada debe adjuntarse o vincularse para acreditar namespaces, kernel compartido y chroot en este documento.
+- La compilación de `aislar.c` y las comprobaciones de `ulimit` no se reprodujeron en esta sesión Windows. La compilación quedó `OMITIDO` por incompatibilidad del entorno; no se ejecutó sudo.
 - Los comandos Docker generados por la integración son texto descriptivo y no evidencia de despliegue.
 
 ## 7. Estado de validación
@@ -130,19 +131,24 @@ Permitir HTTPS mantiene disponible el servicio público previsto, mientras que b
 |---|---|---|
 | Integración de virtualización | 19/19 verificaciones | Pruebas deterministas y ganchos simulados |
 | Comparador de virtualización | 12/12 verificaciones internas | Clasificación de módulos y estados controlados |
-| Módulos actualmente disponibles | 93/93 verificaciones; 6/9 módulos correctos | Ejecución Python local |
+| Módulos actualmente disponibles | 112/112 verificaciones; 9/9 módulos correctos; `RESULTADO: OK` | Ejecución Python local en Windows el 29/11/2026; se omiten pruebas condicionadas a Linux/root |
 | Capacidad propia | 2 juegos VM y 7 de contenedores; 20 480 MB disponibles | Cálculo del modelo educativo |
 | Capacidad CONTROL PPT | 5 juegos VM y 25 de contenedores | Cálculo de referencia del docente |
 | Firewall | TCP/443 `ACCEPT`; TCP/3306 `DROP` | Evaluación de reglas simuladas |
 | Namespaces y chroot reales | `OMITIDO` | El entorno actual es Windows |
 | Compilación de `aislar.c` | `OMITIDO` | Requiere compilador y cabeceras Linux |
 
+### Resultado anterior reportado por el equipo
+
+Según la información del documento de reparto de Semana 13 comunicada por el equipo, la integración completa alcanzó **9/9 módulos y 129/129 verificaciones en Linux/WSL con sudo**. Se registra como antecedente reportado, no como ejecución realizada en esta sesión. No se encontró una salida detallada de esa corrida entre las evidencias locales revisadas.
+
+El código explica la diferencia de conteos: Linux/root habilita tres comprobaciones adicionales de namespaces, doce de chroot y dos de `ulimit`, frente a las 112 verificaciones de Windows. La suma es compatible con el reporte de 129; este contraste estático no sustituye ejecutar o revisar las evidencias Linux. Las 12 verificaciones internas del comparador se informan por separado. `RESULTADO: OK` en Windows confirma lo ejecutable en ese entorno y no acredita las pruebas omitidas ni despliegues Docker/VM.
+
 ### Pendiente para convertirlo en versión definitiva
 
-1. Incorporar y verificar los tres módulos aún ausentes.
-2. Repetir el comparador hasta obtener los nueve módulos disponibles y correctos.
-3. Ejecutar en Linux las pruebas reales de namespaces y chroot, conservando sus salidas como evidencia.
-4. Compilar `aislar.c` en Linux con `gcc -Wall -Wextra -O2` sin ejecutar el binario durante la comprobación del comparador.
-5. Revisar esta recomendación contra los resultados finales y retirar la etiqueta de borrador solo si no quedan comprobaciones pendientes.
+1. Adjuntar o vincular la salida Linux/WSL del equipo con versión del código, comando y resultados que acrediten el reporte de 129/129.
+2. Revisar en esa evidencia namespaces, kernel compartido, chroot y `ulimit`; si no está disponible o es incompleta, repetir las comprobaciones correspondientes en un entorno autorizado.
+3. Acreditar la compilación de `aislar.c` en Linux con `gcc -Wall -Wextra -O2`; el comparador no ejecuta el binario compilado en esta comprobación.
+4. Revisar esta recomendación contra las evidencias consolidadas y retirar la etiqueta de borrador solo si no quedan comprobaciones pendientes.
 
 Hasta completar esos pasos, la recomendación híbrida es técnicamente consistente con el modelo y las pruebas disponibles, pero continúa siendo **provisional**.
