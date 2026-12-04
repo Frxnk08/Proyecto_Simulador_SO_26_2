@@ -120,6 +120,28 @@ def _fault(fn: Any, *args: Any) -> str:
         return err.faultString
 
 
+def ejecutar_demo_delifiis() -> dict[str, Any]:
+    """Demo para la integracion: metricas M1 y custodia de la ficha P3 por XML-RPC (nodo Rimac)."""
+    srv = ServidorRimac()
+    try:
+        c = crear_cliente_rpc(srv.puerto)
+        rr = c.metricas("RR")
+        claves = sec_integracion.CLAVES_DEMO
+        ficha = RUTA_FICHA_P3
+        return {
+            "metricas": {
+                "FCFS": c.metricas("FCFS")["espera"], "SJF": c.metricas("SJF")["espera"],
+                "RR_espera": rr["espera"], "RR_respuesta": rr["respuesta"],
+                "Prioridad": c.metricas("PRIORIDAD")["espera"],
+            },
+            "chef_p3": c.leer_ficha("chef", claves["chef"], ficha),
+            "visitante_p3": c.leer_ficha("visitante", claves["visitante"], ficha),
+            "puerto_3306": c.leer_ficha("chef", claves["chef"], ficha, 3306),
+        }
+    finally:
+        srv.detener()
+
+
 def verificar() -> list[tuple[str, bool]]:
     """Ejecuta las pruebas de verificacion de control y del nodo Rimac por XML-RPC."""
     ctrl = ServidorControl()
