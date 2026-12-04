@@ -13,7 +13,8 @@ El caso es **DeliFIIS**, un restaurante donde cada pedido se modela como un proc
 | `modulo3/` | Memoria (contigua, paginación, segmentación, reemplazo FIFO, LRU y Óptimo) | Python | Terminado |
 | `modulo4/` | Entrada/Salida (`es_*`) y sistemas de archivos (`fs_*`) | Python | Terminado |
 | `modulo5/` | Seguridad (`sec_*`, `acceso_real.c`) y virtualización (`virt_*`) | Python y C | Seguridad terminada; virtualización terminado |
-| modulo6/ | Sistemas distribuidos (dist_*: RPC, latidos, quórum, MapReduce, Kubernetes) | Python | En desarrollo |
+| `modulo6/` | Sistemas distribuidos (`dist_*`: RPC, latidos, quórum, MapReduce, Kubernetes) | Python | En desarrollo |
+| `casos/` | Casos de estudio (`caso_*`: Linux, Windows, macOS y matriz ponderada) | Python | En desarrollo |
 
 Los módulos se reutilizan entre sí: los pedidos P1-P4 del Módulo 1 alimentan a los módulos 3, 4 y 5, y la seguridad del Módulo 5 abre las fichas del sistema de archivos del Módulo 4.
 
@@ -47,13 +48,15 @@ Verificación de los módulos 3, 4 y 5:
     gcc -Wall -Wextra -O2 modulo5/acceso_real.c -o modulo5/acceso_real
     python3 modulo5/comparacion_modulo5.py
     python3 modulo5/comparacion_virtualizacion.py
+    python3 modulo6/comparacion_modulo6.py
+    python3 comparacion_final.py
 
 El `gcc` de `acceso_real.c` es opcional: sin él se omiten las pruebas con el kernel real.
 
 ## Convenciones del equipo
 
 - Siempre se usa el nombre **DeliFIIS**.
-- Prefijo de archivos por tema: `es_` (E/S), `fs_` (sistemas de archivos), `sec_` (seguridad), `virt_` (virtualización) y `dist_` (sistemas distribuidos).
+- Prefijo de archivos por tema: `es_` (E/S), `fs_` (sistemas de archivos), `sec_` (seguridad), `virt_` (virtualización), `dist_` (sistemas distribuidos) y `caso_` (casos de estudio).
 - Cada archivo tiene `verificar()` y `main()`, e imprime `[OK]` o `[FALLO]`.
 - Se distinguen los **valores de control** (de las presentaciones y prácticas del docente) de los **valores propios** del equipo.
 - La salida por consola va sin tildes para evitar símbolos rotos en Windows.
