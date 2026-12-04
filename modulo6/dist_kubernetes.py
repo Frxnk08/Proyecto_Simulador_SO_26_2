@@ -113,6 +113,15 @@ def colocar_pods(servicios: list[dict], nodos: list[str], capacidad: int = CAPAC
             asignacion[pod] = nodo
     return asignacion, pendientes, usado
 
+def simular_colocacion(manifiestos: list[dict], nodos: list[str], capacidad: int = CAPACIDAD_NODO_MB) -> dict:
+    """Coloca los pods de una lista de manifiestos Deployment. Devuelve running, pending y MB por nodo."""
+    servicios = []
+    for m in manifiestos:
+        lim = m["spec"]["template"]["spec"]["containers"][0]["resources"]["limits"]["memory"]
+        servicios.append({"nombre": m["metadata"]["name"], "memoria_mb": int(lim.rstrip("Mi")),
+                          "replicas": m["spec"]["replicas"]})
+    asignacion, pendientes, usado = colocar_pods(servicios, nodos, capacidad)
+    return {"running": len(asignacion), "pending": len(pendientes), "memoria_nodos": usado}
 
 def _mb_docker(servicio: dict) -> int:
     """Extrae los MB de --memory del comando docker de S12 (verificacion cruzada)."""
