@@ -90,9 +90,9 @@ def ganchos_de_prueba() -> dict[str, Callable[..., Any]]:
         return nuevo
 
     def mapreduce_prueba(fragmentos, clave_fn):
-        conteo_nodos = {f"nodo_{i}": len(frag) for i, frag in enumerate(fragmentos)}
+        conteo_nodos = {n: len(frag) for n, frag in fragmentos.items()}
         totales: dict[str, int] = {}
-        for frag in fragmentos:
+        for frag in fragmentos.values():
             for item in frag:
                 k = clave_fn(item)
                 totales[k] = totales.get(k, 0) + 1
@@ -219,7 +219,7 @@ def ejecutar_escenario_distribuido(hooks: dict[str, Any] | None = None) -> list[
                     + ["P3:0", "P3:1", "P3:2"] * 2 + ["P3:0", "P3:1"]
                     + ["P4:0", "P4:1", "P4:2"] * 2
                 )
-            bloques = dividir_en_bloques(refs, 4)
+            bloques = {f"nodo_{i}": b for i, b in enumerate(dividir_en_bloques(refs, 4))}
             _, conteo = mr_fn(bloques, lambda r: r.split(":")[0])
             duraciones_m1 = {p["id"]: p["duracion"] for p in pedidos_delifiis()}
             ok_mr = conteo == duraciones_m1
@@ -262,7 +262,7 @@ def ejecutar_escenario_distribuido(hooks: dict[str, Any] | None = None) -> list[
             bloqueado = (
                 res_fw is None
                 or res_fw is False
-                or (isinstance(res_fw, dict) and res_fw.get("estado") == "DROP")
+                or (isinstance(res_fw, dict) and str(res_fw.get("estado", "")) in ("DROP", "BLOQUEADO_FIREWALL"))
                 or (isinstance(res_fw, str) and "DROP" in res_fw)
             )
             pasos.append({
