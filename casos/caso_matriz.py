@@ -163,11 +163,27 @@ def verificar() -> list[tuple[str, bool]]:
     ))
 
     notas_empate = {"Linux": [4, 5], "Windows": [5, 4], "macOS": [4, 5]}
-    pesos_empate = {"Prueba empate": [0.60, 0.40]}
+    pesos_empate = {"Prueba empate": [0.50, 0.50]}
     gan_emp, pts_emp = recomendar("Prueba empate", notas_empate, pesos_empate)
+    empate_real = (
+        abs(pts_emp["Linux"] - 4.50) < TOLERANCIA_FLOAT
+        and abs(pts_emp["Windows"] - 4.50) < TOLERANCIA_FLOAT
+        and abs(pts_emp["macOS"] - 4.50) < TOLERANCIA_FLOAT
+    )
+    notas_empate_inv = {"Linux": [5, 4], "Windows": [4, 5], "macOS": [4, 5]}
+    gan_inv, pts_inv = recomendar("Prueba empate", notas_empate_inv, pesos_empate)
     pruebas.append((
-        "Desempate: ante igualdad de puntaje (4.40), gana el de mayor nota en criterio principal",
-        gan_emp == "Windows" and abs(pts_emp["Linux"] - pts_emp["Windows"]) < TOLERANCIA_FLOAT,
+        "Desempate: igualdad real (4.50) resuelta por criterio principal y orden de prioridad",
+        empate_real and gan_emp == "Windows"
+        and abs(pts_inv["Linux"] - 4.50) < TOLERANCIA_FLOAT and gan_inv == "Linux",
+    ))
+
+    notas_criterio2 = {"Linux": [5, 4, 5], "Windows": [4, 5, 4], "macOS": [5, 4, 5]}
+    pesos_criterio2 = {"Empate criterio 2": [0.20, 0.50, 0.30]}
+    gan_c2, pts_c2 = recomendar("Empate criterio 2", notas_criterio2, pesos_criterio2)
+    pruebas.append((
+        "Desempate: con mayor peso en criterio no inicial (0.50 en idx 1), gana Windows (4.50)",
+        all(abs(pts_c2[s] - 4.50) < TOLERANCIA_FLOAT for s in SISTEMAS) and gan_c2 == "Windows",
     ))
 
     return pruebas
