@@ -1,3 +1,9 @@
+"""Modulo 5 (semana 11) - sec_acceso.py
+Caso: CocinaPeru Express (identificado como DeliFIIS en el simulador).
+Implementa la derivacion de ACL, capacidades y modos octales desde una matriz
+de acceso, la integracion con inodos de la semana 10 y el contraste con el kernel.
+"""
+
 from __future__ import annotations
 
 import os
@@ -5,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 
+# Importacion de constantes de control y utilidades compartidas del modulo
 from sec_comun import (
     CONTROL,
     USUARIOS,
@@ -13,6 +20,7 @@ from sec_comun import (
     imprimir_verificaciones,
 )
 
+# Importacion tolerante de modulos de la semana 10 (sistema de archivos)
 try:
     import fs_permisos
 except ImportError:
@@ -24,6 +32,7 @@ except ImportError:
     SistemaArchivosIntegrado = None
 
 
+# Perfil PROPIO del equipo: matriz de acceso (lee, escribe) para 9 rutas del restaurante
 PROPIOS = {
     "matriz": {
         "/cocina/recetas/entradas/ceviche.txt": {
@@ -72,6 +81,7 @@ PROPIOS = {
             "visitante": (True, False),
         },
     },
+    # Archivos nuevos agregados al disco virtual de la semana 10 (bloques libres 0, 1 y 2)
     "nuevos_s10": [
         ("/cocina/finanzas/caja.log", b"total_dia=1450.00\n", [0], 0o400),
         ("/cocina/pedidos/buzon_pedidos.txt", b"pedido_mesa_4\n", [1], 0o420),
@@ -95,6 +105,7 @@ def acl_desde_matriz(
                 acciones.append("leer")
             if escribe:
                 acciones.append("escribir")
+            # Solo se registran sujetos que poseen al menos un permiso activo
             if acciones:
                 entradas[usuario] = tuple(acciones)
         acl[archivo] = entradas
@@ -115,6 +126,7 @@ def capacidades_desde_matriz(
                 acciones.append("leer")
             if escribe:
                 acciones.append("escribir")
+            # Se agregan los objetos accesibles a la lista de capacidades del sujeto
             if acciones:
                 caps[usuario][archivo] = tuple(acciones)
     return caps
@@ -126,6 +138,7 @@ def modo_desde_matriz(fila: dict[str, tuple[bool, bool]]) -> int:
         lee, escribe = perm
         return (4 if lee else 0) + (2 if escribe else 0)
 
+    # Correspondencia de roles POSIX: chef=propietario, ayudante=grupo, visitante=otros
     u_bits = _bits(fila.get("chef", (False, False)))
     g_bits = _bits(fila.get("ayudante", (False, False)))
     o_bits = _bits(fila.get("visitante", (False, False)))
@@ -153,12 +166,14 @@ def consultar_kernel(rutas: list[str]) -> dict[str, tuple[int, bool, bool]]:
     resultados: dict[str, tuple[int, bool, bool]] = {}
 
     try:
+        # Compilacion aislada del programa C con advertencias activadas
         subprocess.run(
             ["gcc", "-Wall", "-Wextra", "-O2", fuente_c, "-o", binario],
             check=True,
             capture_output=True,
             text=True,
         )
+        # Ejecucion del binario pasando todas las rutas fisicas temporales
         proc = subprocess.run(
             [binario, *rutas],
             check=True,
@@ -175,6 +190,7 @@ def consultar_kernel(rutas: list[str]) -> dict[str, tuple[int, bool, bool]]:
                     esc_str == "SI",
                 )
     finally:
+        # Limpieza garantizada del directorio temporal
         shutil.rmtree(dir_temp, ignore_errors=True)
 
     return resultados
@@ -184,6 +200,7 @@ def verificar() -> list[tuple[str, bool]]:
     """Verifica ACL, capacidades, modos octales, S10 y kernel Linux."""
     pruebas: list[tuple[str, bool]] = []
 
+    # Prueba 1: Modos octales de referencia (CONTROL)
     modos_calc = {
         arch: modo_desde_matriz(fila)
         for arch, fila in CONTROL["matriz"].items()
@@ -193,6 +210,7 @@ def verificar() -> list[tuple[str, bool]]:
         modos_calc == CONTROL["modos"],
     ))
 
+    # Pruebas 2 y 3: Derivacion de ACL y capacidades (CONTROL)
     acl_ctrl = acl_desde_matriz(CONTROL["matriz"])
     caps_ctrl = capacidades_desde_matriz(CONTROL["matriz"])
     pruebas.append((
@@ -204,6 +222,7 @@ def verificar() -> list[tuple[str, bool]]:
         caps_ctrl.get("ayudante") == CONTROL["capacidades_ayudante"],
     ))
 
+    # Prueba 4: Reversibilidad matriz -> modo -> matriz con fs_permisos (Semana 10)
     if fs_permisos is not None and hasattr(fs_permisos, "matriz"):
         ida_vuelta_ok = True
         for _, fila in list(CONTROL["matriz"].items()) + list(MATRIZ_DELIFIIS.items()):
@@ -218,6 +237,7 @@ def verificar() -> list[tuple[str, bool]]:
     else:
         print("[aviso] fs_permisos no disponible; se omite ida y vuelta")
 
+    # Prueba 5: Interfaz matriz_esperada sobre rutas validas e inexistentes
     pruebas.append((
         "Interfaz matriz_esperada: buzon_pedidos.txt (420) y ruta inexistente (None)",
         matriz_esperada("/cocina/pedidos/buzon_pedidos.txt")
@@ -225,6 +245,7 @@ def verificar() -> list[tuple[str, bool]]:
         and matriz_esperada("/cocina/no_existe.txt") is None,
     ))
 
+    # Prueba 6: Contraste de modos octales contra los inodos reales de S10
     if SistemaArchivosIntegrado is not None:
         sfa = SistemaArchivosIntegrado()
         for ruta_nueva, contenido, bloques, perm in PROPIOS["nuevos_s10"]:
@@ -244,6 +265,7 @@ def verificar() -> list[tuple[str, bool]]:
     else:
         print("[aviso] fs_integracion no disponible; se omite prueba S10")
 
+    # Prueba 7: Contraste contra llamadas POSIX stat/access del kernel Linux
     if es_linux() and herramienta_disponible("gcc"):
         dir_prueba = tempfile.mkdtemp(prefix="delifiis_kernel_")
         try:
@@ -267,6 +289,7 @@ def verificar() -> list[tuple[str, bool]]:
                 os.chmod(ruta_f, modo)
                 rutas_fisicas.append(ruta_f)
                 lee_chef, esc_chef = fila["chef"]
+                # Si se ejecuta como root (UID 0), el kernel siempre autoriza escritura
                 if os.geteuid() == 0:
                     esc_chef = True
                 esperado_kernel[ruta_f] = (modo, lee_chef, esc_chef)
@@ -286,6 +309,7 @@ def verificar() -> list[tuple[str, bool]]:
 
 def main() -> int:
     print("=== MODULO 5 (SEMANA 11) - CONTROL DE ACCESO ===")
+    return imprimir
     return imprimir_verificaciones(verificar())
 
 
